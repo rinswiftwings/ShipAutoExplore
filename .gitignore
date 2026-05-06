@@ -1,0 +1,25 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.cache
+
+# NuGet
+packages/
+*.nupkg
+
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Distributable artifacts (rebuilt on demand)
+*.zip

@@ -1,0 +1,13 @@
+{
+  "auto_explore_enabled": {
+    "default": false,
+    "description": "Automatically dispatch the ship to explore after it returns to port, refuels, and is repaired."
+  },
+  "min_battle_score_margin": {
+    "default": 10,
+    "min": 0,
+    "max": 200,
+    "is_integer": true,
+    "description": "The ship's battle score must exceed a node's enemy score by at least this much before the mod will dispatch there. Set to 0 to ignore battle score."
+  }
+}

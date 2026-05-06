@@ -1,0 +1,145 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <Configurations>Debug;Release</Configurations>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <WarningLevel>9999</WarningLevel>
+    <LangVersion>latest</LangVersion>
+    <!-- Version, AssemblyVersion and AssemblyFileVersion are auto-generated from manifest.json -->
+    <AssemblyName>ShipAutoExplore</AssemblyName>
+    <RootNamespace>ShipAutoExplore</RootNamespace>
+    <Nullable>enable</Nullable>
+
+    <!-- Mods folder: %APPDATA%\Captain of Industry\Mods -->
+    <COI_MODS>$(APPDATA)\Captain of Industry\Mods</COI_MODS>
+
+    <!-- Set to true to automatically deploy to the mods folder on build -->
+    <DeployToModsFolder>true</DeployToModsFolder>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>portable</DebugType>
+    <DefineConstants>DEBUG</DefineConstants>
+    <OutputPath>bin\Debug\</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|AnyCPU'">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>portable</DebugType>
+    <DefineConstants></DefineConstants>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <UpToDateCheckInput Include="manifest.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </UpToDateCheckInput>
+    <UpToDateCheckInput Include="config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </UpToDateCheckInput>
+  </ItemGroup>
+
+  <!-- ===== Game DLL references ===== -->
+  <ItemGroup>
+    <Reference Include="mscorlib">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\mscorlib.dll</HintPath>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\netstandard.dll</HintPath>
+    </Reference>
+    <Reference Include="System">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\System.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Core">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\System.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Mafi">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\Mafi.dll</HintPath>
+    </Reference>
+    <Reference Include="Mafi.Core">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\Mafi.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Mafi.Base">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\Mafi.Base.dll</HintPath>
+    </Reference>
+    <Reference Include="Mafi.Unity">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\Mafi.Unity.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\UnityEngine.UIElementsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <!-- ===== Pre-build guard ===== -->
+  <Target Name="CheckCoiRoot" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(COI_ROOT)' == ''"
+           Text="Environment variable 'COI_ROOT' is not set. Set it to your Captain of Industry install directory (e.g. C:\Program Files (x86)\Steam\steamapps\common\Captain of Industry)." />
+  </Target>
+
+  <!-- ===== Version auto-generation from manifest.json ===== -->
+  <!-- Uses PowerShell to parse version/authors/display_name and stamp the assembly. -->
+  <!-- Letter suffixes map to numeric revision: 1.2.3a → 1.2.3.1 (a=1, b=2, …) -->
+  <Target Name="ReadJsonVersion" BeforeTargets="GetAssemblyVersion">
+    <Error Condition="'$(COI_ROOT)' == ''"
+           Text="Environment variable 'COI_ROOT' is not set." />
+    <!-- Read version string from manifest.json -->
+    <Exec Command="powershell -NoProfile -Command &quot;(Get-Content '$(MSBuildProjectDirectory)\manifest.json' | ConvertFrom-Json).version&quot;"
+          ConsoleToMSBuild="true" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ManifestVersion" />
+    </Exec>
+    <!-- Read authors array (joined with comma) -->
+    <Exec Command="powershell -NoProfile -Command &quot;$a=(Get-Content '$(MSBuildProjectDirectory)\manifest.json' | ConvertFrom-Json).authors; if($a -is [array]){$a -join ', '}else{$a}&quot;"
+          ConsoleToMSBuild="true" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="AuthorName" />
+    </Exec>
+    <!-- Read display_name -->
+    <Exec Command="powershell -NoProfile -Command &quot;(Get-Content '$(MSBuildProjectDirectory)\manifest.json' | ConvertFrom-Json).display_name&quot;"
+          ConsoleToMSBuild="true" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="DisplayTitle" />
+    </Exec>
+    <!-- Append .0 to make the required 4-part assembly version (e.g. 0.1.0 → 0.1.0.0) -->
+    <PropertyGroup>
+      <Version>$(ManifestVersion).0</Version>
+      <FileVersion>$(ManifestVersion).0</FileVersion>
+      <AssemblyVersion>$(ManifestVersion).0</AssemblyVersion>
+      <AssemblyTitle>$(DisplayTitle)</AssemblyTitle>
+      <Product>$(DisplayTitle)</Product>
+      <Company>$(AuthorName)</Company>
+      <Copyright>$(AuthorName)</Copyright>
+    </PropertyGroup>
+    <Message Text="ShipAutoExplore: manifest version=$(ManifestVersion) → assembly $(ManifestVersion).0, author=$(AuthorName)" Importance="high" />
+  </Target>
+
+  <!-- ===== Auto-deploy to mods folder after build ===== -->
+  <Target Name="DeployToModsFolder" AfterTargets="Build"
+          DependsOnTargets="ReadJsonVersion"
+          Condition="'$(DeployToModsFolder)' == 'true' AND '$(ProjectDir)' != '*Undefined*'">
+    <Copy SourceFiles="$(ProjectDir)\manifest.json"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\" />
+    <Copy SourceFiles="$(ProjectDir)\config.json"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\"
+          ContinueOnError="true" />
+    <Copy SourceFiles="$(ProjectDir)\readme.txt"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\"
+          ContinueOnError="true" />
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\"
+          Condition="'$(Configuration)' == 'Debug'" />
+    <!-- Create distributable zip (overwrites previous) -->
+    <Exec Command="powershell -NoProfile -Command &quot;Compress-Archive -Path '$(COI_MODS)\$(TargetName)' -DestinationPath '$(COI_MODS)\$(TargetName)_$(ManifestVersion).zip' -Force&quot;"
+          ContinueOnError="true" />
+  </Target>
+
+</Project>
