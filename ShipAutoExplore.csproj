@@ -41,6 +41,9 @@
     <UpToDateCheckInput Include="config.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </UpToDateCheckInput>
+    <UpToDateCheckInput Include="changelog.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </UpToDateCheckInput>
   </ItemGroup>
 
   <!-- ===== Game DLL references ===== -->
@@ -77,6 +80,9 @@
     </Reference>
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(COI_ROOT)\Captain of Industry_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
     </Reference>
   </ItemGroup>
 
@@ -130,6 +136,9 @@
           DestinationFolder="$(COI_MODS)\$(TargetName)\"
           ContinueOnError="true" />
     <Copy SourceFiles="$(ProjectDir)\readme.txt"
+          DestinationFolder="$(COI_MODS)\$(TargetName)\"
+          ContinueOnError="true" />
+    <Copy SourceFiles="$(ProjectDir)\changelog.txt"
           DestinationFolder="$(COI_MODS)\$(TargetName)\"
           ContinueOnError="true" />
     <Copy SourceFiles="$(TargetPath)"

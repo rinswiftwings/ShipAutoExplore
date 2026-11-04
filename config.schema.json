@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ShipAutoExplore config schema",
+  "description": "Schema for config.json — used by IDE IntelliSense and the in-game Mod Settings UI (Alt+M).",
+
+  "type": "object",
+
+  "propertyNames": {
+    "pattern": "^[a-z][a-z0-9_]*$",
+    "description": "Configuration fields must be written in snake_case"
+  },
+
+  "additionalProperties": {
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "default": { "type": "boolean" },
+          "description": { "type": "string" }
+        },
+        "required": [ "default" ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "default": { "type": "integer" },
+          "description": { "type": "string" },
+          "min": { "type": "integer" },
+          "max": { "type": "integer" },
+          "is_integer": { "type": "boolean", "const": true }
+        },
+        "required": [ "default", "is_integer" ]
+      }
+    ]
+  }
+}

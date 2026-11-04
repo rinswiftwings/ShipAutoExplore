@@ -35,6 +35,21 @@ Configuration (Mod Settings in-game)
   min_battle_score_margin    — ship score must exceed enemy score by this
                                amount before auto-dispatching (default: 10,
                                set to 0 to ignore battle score entirely)
+  depart_with_cargo          — allow dispatch from home while cargo remains
+                               aboard (default: off; use if shipyard storage
+                               is full and unloading is stuck)
+  wait_for_shipyard_storage  — wait while shipyard is full/overloaded
+                               (default: on; see Mod Settings with Alt+M)
+  max_shipyard_fill_percent_before_depart — max shipyard fill % before
+                               depart (default: 100; try 90 for headroom)
+  min_fuel_percent_before_depart — min ship fuel % before depart (default: 95)
+
+Mod Settings: open with Alt+M or the M button on the top bar, then select
+the ShipAutoExplore tab (Update 4.3+). The panel shows live shipyard cargo
+(stored/capacity, fill %, overload) and whether your depart limit blocks
+auto-dispatch.
+
+Changelog for COI Hub is in changelog.txt in this folder.
 
 How it works
 ------------

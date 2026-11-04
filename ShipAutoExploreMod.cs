@@ -40,6 +40,27 @@ public sealed class ShipAutoExploreMod : IMod {
     /// </summary>
     public int MinBattleScoreMargin => JsonConfig.GetInt("min_battle_score_margin");
 
+    /// <summary>
+    /// When true, do not require an empty cargo bay before auto-dispatch from home
+    /// (helps when shipyard storage is full and unloading is stalled).
+    /// </summary>
+    public bool DepartWithCargo => JsonConfig.GetBool("depart_with_cargo");
+
+    /// <summary>
+    /// When true, do not auto-dispatch from home while the assigned shipyard is at or above
+    /// <see cref="MaxShipyardFillPercentBeforeDepart"/> of cargo capacity.
+    /// </summary>
+    public bool WaitForShipyardStorage => JsonConfig.GetBool("wait_for_shipyard_storage");
+
+    /// <summary>Ship fuel must reach at least this percent of capacity before auto-dispatch.</summary>
+    public int MinFuelPercentBeforeDepart => JsonConfig.GetInt("min_fuel_percent_before_depart");
+
+    /// <summary>
+    /// Auto-dispatch is allowed only while shipyard stored cargo is below this percent of capacity.
+    /// </summary>
+    public int MaxShipyardFillPercentBeforeDepart =>
+        JsonConfig.GetInt("max_shipyard_fill_percent_before_depart");
+
     public ShipAutoExploreMod(ModManifest manifest) {
         Manifest = manifest;
         JsonConfig = new ModJsonConfig(this);

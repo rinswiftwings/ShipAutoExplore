@@ -9,5 +9,27 @@
     "max": 200,
     "is_integer": true,
     "description": "The ship's battle score must exceed a node's enemy score by at least this much before the mod will dispatch there. Set to 0 to ignore battle score."
+  },
+  "depart_with_cargo": {
+    "default": false,
+    "description": "When enabled, the ship may leave the home dock for a new exploration even if cargo is still aboard (e.g. shipyard storage is full and the dock cannot unload). When disabled, the mod waits until the cargo bay is empty."
+  },
+  "wait_for_shipyard_storage": {
+    "default": true,
+    "description": "When enabled, the ship will not auto-dispatch from home while the shipyard is at or above the fill limit below (matches the in-game 'overloaded with cargo' warning). Clear shipyard storage or lower the fill limit to resume."
+  },
+  "max_shipyard_fill_percent_before_depart": {
+    "default": 100,
+    "min": 50,
+    "max": 100,
+    "is_integer": true,
+    "description": "Maximum shipyard cargo fill (percent of capacity) allowed before auto-dispatch. 100 = wait until below full; 90 = leave only when shipyard is under 90% full (headroom for return loot)."
+  },
+  "min_fuel_percent_before_depart": {
+    "default": 95,
+    "min": 50,
+    "max": 100,
+    "is_integer": true,
+    "description": "Minimum ship fuel tank fill (percent) required before auto-dispatch from home."
   }
 }

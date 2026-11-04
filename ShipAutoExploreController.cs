@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using Mafi;
 using Mafi.Core;
+using Mafi.Core.Buildings.Shipyard;
 using Mafi.Core.Fleet;
 using Mafi.Core.Simulation;
 using Mafi.Core.World;
@@ -74,13 +75,6 @@ public class ShipAutoExploreController {
     /// </summary>
     private const int SCAN_COOLDOWN_TICKS = 300;
 
-    /// <summary>
-    /// Fuel threshold percent (0–100). Ship must be refuelled to at least this much before
-    /// the controller will dispatch a new exploration. Allows for tiny rounding without
-    /// requiring an exact 100% match.
-    /// </summary>
-    private const int FUEL_FULL_PERCENT_THRESHOLD = 95;
-
     // ── Fields ────────────────────────────────────────────────────────────────
 
     private bool _isInitialized;
@@ -94,6 +88,7 @@ public class ShipAutoExploreController {
     private int _returnHomeCooldown;    // re-issue throttle while parked in world
     private bool _diagnosticsLogged;    // one-shot per settled period
     private string? _lastScanSignature; // last scan result fingerprint, for log de-duplication
+    private string? _lastShipyardWaitSignature;
 
     // ── Constructors ──────────────────────────────────────────────────────────
 
@@ -123,6 +118,7 @@ public class ShipAutoExploreController {
 
         _fleetManager = fleetManager;
         _mapManager = mapManager;
+        ShipAutoExploreShipyardStatus.Bind(fleetManager);
 
         _battleFleetGetScore = typeof(BattleFleet).GetMethod(
             "GetBattleScore", BindingFlags.Public | BindingFlags.Instance);
@@ -141,6 +137,7 @@ public class ShipAutoExploreController {
 
     private void onSimUpdate() {
         if (!_isInitialized) return;
+        ShipAutoExploreModSettingsTab.TickShipyardStatusDisplay();
         if (!_fleetManager!.HasFleet) return;
         if (!IsEnabled) return;
 
@@ -162,12 +159,14 @@ public class ShipAutoExploreController {
         _returnHomeCooldown = 0;
 
         // Branch 2: ship settled at home dock, ready for a new exploration.
-        if (!IsSettledAtHomeDock(ship)) {
+        if (!isSettledAtHomeDock(ship)) {
+            logShipyardWaitIfApplicable(ship);
             _scanCooldown = 0;
             _diagnosticsLogged = false;
             _lastScanSignature = null;
             return;
         }
+        _lastShipyardWaitSignature = null;
 
         if (_scanCooldown > 0) {
             _scanCooldown--;
@@ -191,12 +190,11 @@ public class ShipAutoExploreController {
     // ── Config change handler ────────────────────────────────────────────────
 
     private void onConfigChanged(string paramName) {
-        if (paramName != "auto_explore_enabled") return;
-        if (!IsEnabled) return;
         _scanCooldown = 0;
         _returnHomeCooldown = 0;
         _diagnosticsLogged = false;
         _lastScanSignature = null;
+        _lastShipyardWaitSignature = null;
     }
 
     // ── State checks ─────────────────────────────────────────────────────────
@@ -207,20 +205,36 @@ public class ShipAutoExploreController {
     /// CanRequestLocationVisit covers the per-trip "can I make this trip" gates;
     /// these settling checks ensure we don't yank the ship away mid-dock-interaction.
     /// </summary>
-    private static bool IsSettledAtHomeDock(BattleShip ship) {
+    private static bool isSettledAtHomeDock(BattleShip ship) {
         if (!ship.IsAtHomeCell) return false;
         if (!ship.IsDocked) return false;
         if (ship.HasWorldMapPath) return false;
         if (ship.InBattle) return false;
         if (!ship.CanOperate) return false;       // covers crew, MinOperableHp, dock not repairing/modifying
         if (ship.NeedsRepair) return false;       // wait for HP fully topped up
-        if (ship.Cargo.Count > 0) return false;   // wait for dock to extract cargo
-        // Fuel: wait for refuel to reach the threshold (allows tiny rounding slack).
-        // Compare as 100*current vs threshold*capacity to stay in integer math.
+        bool waitForEmptyCargo = !(ShipAutoExploreMod.Instance?.DepartWithCargo ?? false);
+        if (waitForEmptyCargo && ship.Cargo.Count > 0) return false;
+        if (ShipAutoExploreShipyardStatus.IsBlockingDispatch(ship)) return false;
+        int fuelThreshold = ShipAutoExploreMod.Instance?.MinFuelPercentBeforeDepart ?? 95;
         long curFuel = ship.FuelQuantity.Value;
         long capFuel = ship.FuelBuffer.Capacity.Value;
-        if (curFuel * 100 < capFuel * FUEL_FULL_PERCENT_THRESHOLD) return false;
+        if (capFuel > 0 && curFuel * 100 < capFuel * fuelThreshold) return false;
         return true;
+    }
+
+    private void logShipyardWaitIfApplicable(BattleShip ship) {
+        if (!ship.IsAtHomeCell || !ship.IsDocked || ship.HasWorldMapPath) return;
+        if (!ShipAutoExploreShipyardStatus.IsBlockingDispatch(ship)) return;
+        Shipyard? dock = ship.AssignedDock.ValueOrNull;
+        if (dock == null) return;
+        long stored = dock.TotalStoredQuantity.Value;
+        long cap = dock.Prototype.CargoCapacity.Value;
+        int maxFill = ShipAutoExploreMod.Instance?.MaxShipyardFillPercentBeforeDepart ?? 100;
+        string signature = $"stored={stored},cap={cap},maxFill={maxFill}";
+        if (signature == _lastShipyardWaitSignature) return;
+        _lastShipyardWaitSignature = signature;
+        Log.Info($"ShipAutoExplore: Waiting for shipyard storage — {stored}/{cap} " +
+                 $"(limit {maxFill}% before depart). Adjust in Mod Settings (Alt+M) or clear shipyard cargo.");
     }
 
     // ── Return-home dispatch ──────────────────────────────────────────────────
@@ -250,7 +264,9 @@ public class ShipAutoExploreController {
 
         WorldMapLocation? best = null;
         int bestDist = int.MaxValue;
-        int totalLocations = 0, notExplored = 0, scoreBlocked = 0, visitBlocked = 0, pathBlocked = 0;
+        int totalLocations = 0, notExplored = 0, weaponBlocked = 0, scoreBlocked = 0,
+            visitBlocked = 0, pathBlocked = 0;
+        bool shipHasNoUsableWeapon = ship.FleetEntity.HasNoUsableWeapon;
 
         foreach (var loc in _mapManager!.Map.Locations) {
             totalLocations++;
@@ -258,6 +274,11 @@ public class ShipAutoExploreController {
             notExplored++;
 
             var enemy = loc.Enemy.ValueOrNull;
+            if (enemy != null && shipHasNoUsableWeapon) {
+                weaponBlocked++;
+                continue;
+            }
+
             if (enemy != null && loc.IsEnemyKnown && _canGetEnemyScore) {
                 try {
                     int enemyScore = (int)_battleFleetGetScore!.Invoke(enemy, null)!;
@@ -283,15 +304,16 @@ public class ShipAutoExploreController {
 
         // Build a fingerprint of this scan's outcome for de-duplication.
         // Including shipScore so an upgrade visibly logs even if blocker counts match.
-        string signature = $"score={shipScore},notExplored={notExplored},scoreBlocked={scoreBlocked}," +
-                           $"visitBlocked={visitBlocked},pathBlocked={pathBlocked},viable={best?.Name ?? "none"}";
+        string signature = $"score={shipScore},notExplored={notExplored},weaponBlocked={weaponBlocked}," +
+                           $"scoreBlocked={scoreBlocked},visitBlocked={visitBlocked},pathBlocked={pathBlocked}," +
+                           $"viable={best?.Name ?? "none"}";
 
         if (best == null) {
             // Throttle: only log "no viable" lines when the signature changes.
             if (verbose || signature != _lastScanSignature) {
                 Log.Info($"ShipAutoExplore: Scan — shipScore={shipScore}, notExplored={notExplored}, " +
-                         $"scoreBlocked={scoreBlocked}, visitBlocked={visitBlocked}, pathBlocked={pathBlocked}, " +
-                         $"viable=none (will retry while toggle stays on)");
+                         $"weaponBlocked={weaponBlocked}, scoreBlocked={scoreBlocked}, visitBlocked={visitBlocked}, " +
+                         $"pathBlocked={pathBlocked}, viable=none (will retry while toggle stays on)");
                 _lastScanSignature = signature;
             }
             return;
@@ -301,7 +323,7 @@ public class ShipAutoExploreController {
             ((IAction<GoToLocationCmd>)_fleetManager!)
                 .Invoke(new GoToLocationCmd(best.Id, LocationVisitReason.General));
             Log.Info($"ShipAutoExplore: Dispatched to '{best.Name}' (shipScore={shipScore}, " +
-                     $"roundtrip ~{bestDist} km, notExplored={notExplored}, " +
+                     $"roundtrip ~{bestDist} km, notExplored={notExplored}, weaponBlocked={weaponBlocked}, " +
                      $"scoreBlocked={scoreBlocked}, visitBlocked={visitBlocked}).");
             _lastScanSignature = null; // ship is leaving; reset for the next settled period
         } catch (Exception ex) {

@@ -1,0 +1,26 @@
+v0.1.4 | 2026-11-04
+
+* Added live shipyard cargo readout in Mod Settings (Alt+M): stored/capacity, fill %, overloaded hint, and whether auto-dispatch is blocked at your depart limit
+* Shared shipyard fill math between the settings panel and departure gate (`ShipAutoExploreShipyardStatus`)
+
+v0.1.3 | 2026-11-04
+
+* Registers a ShipAutoExplore tab in the shared Mod Settings window (Alt+M), alongside AFD/ATD when those mods are loaded
+* All exploration options in one panel: toggles and +/- steppers bound to live JsonConfig
+
+v0.1.2 | 2026-11-04
+
+* Wait for shipyard storage before auto-dispatch (`wait_for_shipyard_storage`, configurable max fill %)
+* Configurable minimum fuel % before depart (`min_fuel_percent_before_depart`)
+* Log when blocked by full or overloaded shipyard storage
+
+v0.1.1 | 2026-11-04
+
+* Rebuilt for Captain of Industry Update 4.3 (v0.8.8) — fixes `BattleShip.Cargo` API break that stopped auto-explore on 4.3
+* Skip auto-dispatch to enemy nodes when the ship has no usable weapons (fixes repeat pirate visits)
+* New config: `depart_with_cargo` for shipyard-full / stalled unload cases
+* Updated `max_verified_game_version` to 0.8.8
+
+v0.1.0 | 2026-11-04
+
+* Initial public release: auto-dispatch from home, auto return-home when idle in the world, in-panel toggle, battle-score margin, Mod Settings via config.json
