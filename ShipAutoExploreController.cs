@@ -274,7 +274,9 @@ public class ShipAutoExploreController {
             notExplored++;
 
             var enemy = loc.Enemy.ValueOrNull;
-            if (enemy != null && shipHasNoUsableWeapon) {
+            // Only skip when the enemy is revealed (radar / prior intel) — unexplored nodes
+            // may have hidden Enemy data; let the game accept or reject via CanRequestLocationVisit.
+            if (enemy != null && loc.IsEnemyKnown && shipHasNoUsableWeapon) {
                 weaponBlocked++;
                 continue;
             }

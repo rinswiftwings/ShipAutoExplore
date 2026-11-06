@@ -1,3 +1,8 @@
+v0.1.5 | 2026-11-05
+
+* Fixed: Weapon skip no longer treats all unexplored nodes as armed — only applies when the enemy is known (`IsEnemyKnown`), so auto-explore dispatches into fog-of-war again when the ship has no weapons
+* Rebuilt and verified against game **v0.8.8b** (`max_verified_game_version` updated)
+
 v0.1.4 | 2026-11-04
 
 * Added live shipyard cargo readout in Mod Settings (Alt+M): stored/capacity, fill %, overloaded hint, and whether auto-dispatch is blocked at your depart limit

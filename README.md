@@ -1,10 +1,10 @@
 # ShipAutoExplore
 
-**Version:** 0.1.4
+**Version:** 0.1.5
 **Status:** Beta — usable, looking for feedback
 **Author:** RinSwift
 **Game:** Captain of Industry
-**Game Version:** 0.8.4–0.8.8 (verified on 0.8.8 / Update 4.3)
+**Game Version:** 0.8.4–0.8.8b (verified on **0.8.8b** / Update 4.3)
 
 ---
 
@@ -34,7 +34,7 @@ The result: turn it on, and your ship keeps exploring on its own without you hav
 
 ### Prerequisites
 
-- Captain of Industry **0.8.4** or newer (built and verified on **0.8.8**)
+- Captain of Industry **0.8.4** or newer (built and verified on **0.8.8b**)
 - The mod system enabled in-game (Options → Mods & DLCs)
 
 ### Steps
@@ -102,7 +102,7 @@ The mod first verifies the ship is *fully* settled, not just docked:
 - Shipyard stored cargo is below your fill limit when `wait_for_shipyard_storage` is on
 - Fuel is at least `min_fuel_percent_before_depart` (default 95%) of capacity
 
-Once settled, it scans every map location, filters down to `NotExplored` nodes, skips nodes with enemies when the ship has no usable weapons, drops any whose known enemy score is too high (per `min_battle_score_margin`), then drops any the game itself rejects via `CanRequestLocationVisit`. Of the survivors, it picks the one with the shortest roundtrip path and dispatches via `GoToLocationCmd`.
+Once settled, it scans every map location, filters down to `NotExplored` nodes, skips nodes whose **known** enemies cannot be fought (no usable weapons when `IsEnemyKnown`), drops any whose known enemy score is too high (per `min_battle_score_margin`), then drops any the game itself rejects via `CanRequestLocationVisit`. Of the survivors, it picks the one with the shortest roundtrip path and dispatches via `GoToLocationCmd`.
 
 If no node is viable, the scan is repeated every ~10 sim-seconds, so transient blockers (waiting for refuel, waiting for cargo unload, waiting for repair) clear themselves naturally.
 
@@ -171,7 +171,7 @@ Check, in order:
 1. The ship is **at the home cell, docked**, with cargo unloaded, fuel ≥ 95%, HP fully repaired, not in battle.
 2. Open the latest log in `%APPDATA%\Captain of Industry\Logs\` and look for a line starting with `ShipAutoExplore: Scan —`. The blocker counts tell you why nothing was chosen:
    - `notExplored=0` — no unexplored nodes left on the map; nothing to do.
-   - `weaponBlocked=N` — N unexplored nodes have enemies but the ship has no usable weapons. Install weapons or wait for peaceful nodes.
+   - `weaponBlocked=N` — N targets have **revealed** enemies but the ship has no usable weapons. Install weapons or wait for other nodes; hidden enemies on fog-of-war nodes are not counted here.
    - `scoreBlocked=N` — N nodes have known enemies stronger than your ship + margin. Lower `min_battle_score_margin`, or set it to 0.
    - `visitBlocked=N` — game itself rejected those nodes (usually fuel range or path).
    - `pathBlocked=N` — path computation failed.
@@ -209,6 +209,11 @@ Or set it permanently via System Properties → Environment Variables.
 ---
 
 ## Version History
+
+### 0.1.5 — Weapon gate only for known enemies
+
+- Weapon skip uses `IsEnemyKnown` (same as battle-score gate), fixing false `weaponBlocked` on all unexplored nodes when the ship has no weapons
+- Rebuilt and verified on game **v0.8.8b** (`max_verified_game_version` updated)
 
 ### 0.1.4 — Live shipyard fill in Mod Settings
 
